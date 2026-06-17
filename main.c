@@ -49,8 +49,8 @@ void GameInit(){
     f32 s = 10;
     read_db();
     for( size_t i = 0; i < sbs.len; i++){
-        sb_println(&sbs.sbs[i]);  
-        Fish fish = create_Fish(fish_txt, fish_src[(size_t)random_range_u32(0, (sizeof(fish_src) / sizeof(fish_src[0])) - 1)], (Rectangle){160 , random_range(s, 600) , 96 - 20, 64 - 10}, (Vector2){random_range(20.0, 36.0), 20}, sbs.sbs[i]);
+        sb_println(sbs.sbs[i]);  
+        Fish fish = create_Fish(fish_txt, fish_src[(size_t)u32_random_range(0, (sizeof(fish_src) / sizeof(fish_src[0])) - 1)], (Rectangle){160 , f32_random_range(s, 600) , 96 - 20, 64 - 10}, (Vector2){f32_random_range(20.0, 36.0), 20}, sbs.sbs[i]);
         fish_append(&fish_da, fish);
         s += 20;
     }
@@ -117,7 +117,7 @@ void GameFrame(){
     if(hove_id != -1){
         DrawText(cstr_from_sb(&fish_da.fish_arr[hove_id].sb), 20, 600, 16, BLACK);
         printf("%lf", fish_da.fish_arr[hove_id].source.x);
-        sb_println(&fish_da.fish_arr[hove_id].sb);
+        sb_println(fish_da.fish_arr[hove_id].sb);
         printf("%zu %s\n", fish_da.fish_arr[hove_id].sb.len, fish_da.fish_arr[hove_id].sb.str);
         hove_id = -1;
     }
@@ -198,9 +198,9 @@ void char_handeling(i32 key, f32 dt){
         if(str.len > 0){
             string_buffer s = {.str = malloc(str.cap), .len = str.len, .cap = str.cap};
             memcpy(s.str, str.str, str.len);
-            Fish fish = create_Fish(fish_txt, fish_src[(size_t)random_range_u32(0, 12)], (Rectangle){160 , random_range(50, 600) , 96, 64}, (Vector2){random_range(20.0, 36.0), 20}, s);
+            Fish fish = create_Fish(fish_txt, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20}, s);
             char * cstring = cstr_from_sb(&str);
-            sb_println(&s);
+            sb_println(s);
             test(cstring);
             fish_append(&fish_da, fish);
         }
@@ -344,43 +344,3 @@ void DrawFish(Fish fish){
     DrawTexturePro(fish.texture, fish.source, fish.dest , (Vector2){0, 0}, 0, WHITE);
 }
 
-f32 random_range(double min, double max){
-    f32 u = (f32)u32_random() / (f32)UINT32_MAX;
-    f32 result = min + u * (max - min);
-    return result;
-}
-
-u32 random_range_u32(u32 min, u32 max){
-    return min + (u32_random() % (max - min + 1));
-}
-
-u32 u32_random(void) {
-    u32 value = 0;
-
-    #ifdef _WIN32
-        // for windows 
-        BCryptGenRandom(NULL,
-                        (unsigned char*)&value,
-                        sizeof(value),
-                        BCRYPT_USE_SYSTEM_PREFERRED_RNG);
-
-    #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
-        // for freebsd/macos 
-        arc4random_buf(&value, sizeof(value));
-
-    #else
-        // for linux
-        ssize_t result = getrandom(&value, sizeof(value), 0);
-
-        // incase getrandom failed
-        if (result < 0) {
-            FILE *f = fopen("/dev/urandom", "rb");
-            if (f) {
-                fread(&value, sizeof(value), 1, f);
-                fclose(f);
-            }
-        }
-    #endif
-
-    return value;
-}

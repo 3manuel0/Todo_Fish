@@ -36,21 +36,21 @@ Fish create_Fish(Texture2D texture, Rectangle source, Rectangle dest, Vector2 ve
 void DrawFish(Fish fish);
 i32 fish_append(DA_Fish *sbs, Fish fish);
 
-f32 random_range(double min, double max);
-u32 random_range_u32(u32 min, u32 max);
-u32 u32_random(void);
+// f32 random_range(double min, double max);
+// u32 random_range_u32(u32 min, u32 max);
+// u32 u32_random(void);
 
-#ifdef _WIN32
-  #include <windows.h>
-  #include <bcrypt.h>
-  #pragma comment(lib, "bcrypt.lib")
+// #ifdef _WIN32
+//   #include <windows.h>
+//   #include <bcrypt.h>
+//   #pragma comment(lib, "bcrypt.lib")
 
-#elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
-  #include <stdlib.h> // arc4random_buf
+// #elif defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__)
+//   #include <stdlib.h> // arc4random_buf
 
-#else
-  #include <sys/random.h>
-  #include <errno.h>
-#endif
+// #else
+//   #include <sys/random.h>
+//   #include <errno.h>
+// #endif
 
 #endif
