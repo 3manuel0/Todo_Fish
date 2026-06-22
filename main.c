@@ -6,54 +6,33 @@
 
 Rectangle textBox = {(SCREEN_WIDTH / 2.0) - (255  * 2/ 2.0), SCREEN_HEIGHT / 2.0, 255 * 2, 25};
 string_buffer str = {0};
-dynamic_sb sbs = {0};
+// dynamic_sb sbs = {0};
 i32 latancy = 3;
 i32 frames = 0; 
-f32 cursorLatency = 10.0;
+f32 cursorLatency = 0.25;
 f32 cursor = 0.0;
 const f32 BACKSPACE_DELAY = 0.5f;
 const f32 BACKSPACE_REPEAT = 0.05f;
 f32 backspaceTimer = 0.0f;
 i32 box = false;
 DA_Fish fish_da = {0};
-Rectangle fish_src[] = {
-    (Rectangle){960 - (96 * 0), 0, -96, 64},
-    (Rectangle){960 - (96 * 1), 0, -96, 64},
-    (Rectangle){960 - (96 * 2), 0, -96, 64},
-    (Rectangle){960 - (96 * 3), 0, -96, 64},
-    (Rectangle){960 - (96 * 4), 0, -96, 64},
-    (Rectangle){960 - (96 * 5), 0, -96, 64},
-    (Rectangle){960 - (96 * 6), 0, -96, 64},
-    (Rectangle){960 - (96 * 7), 0, -96, 64},
-    (Rectangle){960 - (96 * 8), 0, -96, 64},
-    (Rectangle){960 - (96 * 9), 0, -96, 64},
-    (Rectangle){960 - (96 * 0), 64, -96, 64},
-    (Rectangle){960 - (96 * 1), 64, -96, 64},
-    (Rectangle){960 - (96 * 2), 64, -96, 64},
-    (Rectangle){960 - (96 * 3), 64, -96, 64},
-    (Rectangle){960 - (96 * 4), 64, -96, 64},
-    (Rectangle){960 - (96 * 5), 64, -96, 64},
-    (Rectangle){960 - (96 * 6), 64, -96, 64},
-    (Rectangle){960 - (96 * 7), 64, -96, 64},
-    (Rectangle){960 - (96 * 8), 64, -96, 64},
-    (Rectangle){960 - (96 * 9), 64, -96, 64},
-};
 Rectangle dest = {80 , 10 , 80, 80};
+Font text_font = {0};
 // Vector2 velocity = {2, 2};
 Texture fish_txt = {0};
 void GameInit(){
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "sql_app");
     SetTargetFPS(60);
+    text_font = LoadFont("assets/Roboto-Black.ttf");
     str = create_sb_empty(255);
     fish_txt = LoadTexture("assets/fish.png");
-    f32 s = 10;
+    // f32 s = 10;
     read_db();
-    for( size_t i = 0; i < sbs.len; i++){
-        sb_println(sbs.sbs[i]);  
-        Fish fish = create_Fish(fish_txt, fish_src[(size_t)u32_random_range(0, (sizeof(fish_src) / sizeof(fish_src[0])) - 1)], (Rectangle){160 , f32_random_range(s, 600) , 96 - 20, 64 - 10}, (Vector2){f32_random_range(20.0, 36.0), 20}, sbs.sbs[i]);
-        fish_append(&fish_da, fish);
-        s += 20;
-    }
+    // for( size_t i = 0; i < sbs.len; i++){
+    //     sb_println(sbs.sbs[i]);  
+
+    //     s += 20;
+    // }
 
     // fish[0] = create_Fish(fish_txt, (Rectangle){960 - 96, 0, -96, 64}, (Rectangle){80 , 10 , 96, 64}, (Vector2){30, 20});
     // fish[1] = create_Fish(fish_txt, (Rectangle){960 - (96 * 2), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
@@ -69,10 +48,10 @@ void GameInit(){
     // fish_append(&fish_da, fish[1]);
     // fish_append(&fish_da, fish[2]);
     // fish_append(&fish_da, fish[3]);
-
+    SetTargetFPS(60);
     printf("%zu %zu %p\n", str.len, str.cap, str.str);
 }
-int hove_id = -1;
+int hover_id = -1;
 void GameFrame(){
     i32 key = GetCharPressed();
     f32 dt = GetFrameTime();
@@ -88,17 +67,21 @@ void GameFrame(){
     ClearBackground((Color){0x29, 0x80, 0xB9, 0xff});
     char * cstring = cstr_from_sb(&str);
     size_t len = str.len;
-    while(len >= 60){
-        len -= 59;
-        cstring += 59;
+    Vector2 text_mesures = MeasureTextEx(text_font, cstring, 20, 1);
+    while(text_mesures.x >= textBox.width -20){
+        u8 skip = (u8)((textBox.width -20 - 1)/(text_mesures.x/len) + 1) - 1;
+        cstring += skip;
+        len -= skip;
+        text_mesures = MeasureTextEx(text_font, cstring, 20, 1);
     }
     for(size_t i = 0; i < fish_da.len; i++){
         if((fish_da.fish_arr[i].dest.x < 0 && fish_da.fish_arr[i].velocity.x < 0)|| (fish_da.fish_arr[i].dest.x  + fish_da.fish_arr[i].dest.width >= GetScreenWidth() && fish_da.fish_arr[i].velocity.x > 0 )){
             fish_da.fish_arr[i].velocity.x *= -1;
             fish_da.fish_arr[i].source.width *= -1;
         }
-        if(CheckCollisionPointRec(mousepos, fish_da.fish_arr[i].dest)) 
-            hove_id = i;
+        if(CheckCollisionPointRec(mousepos, fish_da.fish_arr[i].dest)){
+            hover_id = i;
+        }
         fish_da.fish_arr[i].dest.x += fish_da.fish_arr[i].velocity.x * dt;
     }
 
@@ -114,19 +97,31 @@ void GameFrame(){
         // fish_da.fish_arr[1].dest.y += velocity;
         // x+= velocity;
     }
-    if(hove_id != -1){
-        DrawText(cstr_from_sb(&fish_da.fish_arr[hove_id].sb), 20, 600, 16, BLACK);
-        printf("%lf", fish_da.fish_arr[hove_id].source.x);
-        sb_println(fish_da.fish_arr[hove_id].sb);
-        printf("%zu %s\n", fish_da.fish_arr[hove_id].sb.len, fish_da.fish_arr[hove_id].sb.str);
-        hove_id = -1;
+    if(hover_id != -1){
+        // DrawText(cstr_from_sb(&fish_da.fish_arr[hover_id].sb), 20, 600, 16, BLACK);
+        DrawTextEx(text_font, cstr_from_sb(&fish_da.fish_arr[hover_id].sb), (Vector2){20, 600}, 20, 1, BLACK);
+        // DrawText(const char *text, int posX, int posY, int fontSize, Color color)
+        printf("%lf", fish_da.fish_arr[hover_id].source.x);
+        sb_println(fish_da.fish_arr[hover_id].sb);
+        printf("%zu %s\n", fish_da.fish_arr[hover_id].sb.len, fish_da.fish_arr[hover_id].sb.str);
+        if(IsMouseButtonPressed(MOUSE_LEFT_BUTTON)){
+            DrawText("clicked", 20, 400, 16, BLACK);
+        }
+        hover_id = -1;
     }
     if(box == true){
         DrawRectangleRec(textBox, GRAY);
-        DrawText(cstring, textBox.x + 10, textBox.y + (textBox.height / 4), 16, BLACK);
-
-        if(cursor <= cursorLatency){
-            DrawText("|", textBox.x + 10 + (MeasureText(cstring, 16)) , textBox.y + (textBox.height / 4), 16, BLACK);
+        // DrawText(cstring, textBox.x + 10, textBox.y + (textBox.height / 4), 16, BLACK);
+        Vector2 text_mesures = MeasureTextEx(text_font, cstring, 20, 1);
+        if(str.len ==0){
+            text_mesures = MeasureTextEx(text_font, "|", 20, 1);
+            text_mesures.x = 0;
+        }
+        DrawTextEx(text_font, cstring, (Vector2){textBox.x + 10, textBox.y + (textBox.height / 2) - (text_mesures.y / 2)}, 20, 1, BLACK);
+        if(cursor >= cursorLatency){
+            // DrawText("|", textBox.x + 10 + (MeasureText(cstring, 16)) , textBox.y + (textBox.height / 4), 16, BLACK);
+            // (MeasureTextEx(text_font, cstring, 16, 1))
+            DrawTextEx(text_font, "|", (Vector2){textBox.x + 10 + text_mesures.x + 2, textBox.y + (textBox.height / 2) - (text_mesures.y / 2)}, 20, 1, BLACK);
         }
     }
     // DrawTexturePro(t[1], (Rectangle){0, 0, 80, 80}, (Rectangle){80, 10, 80, 80}, (Vector2){0, 0}, 0, WHITE);
@@ -185,7 +180,7 @@ void char_handeling(i32 key, f32 dt){
     if(cursor >= cursorLatency){
         cursor = 0.0;
     }
-    cursor += dt * 50;
+    cursor += dt;
 
     if(IsKeyDown(KEY_BACKSPACE) ){
         if(str.len > 0 && frames >= latancy ){
@@ -198,7 +193,7 @@ void char_handeling(i32 key, f32 dt){
         if(str.len > 0){
             string_buffer s = {.str = malloc(str.cap), .len = str.len, .cap = str.cap};
             memcpy(s.str, str.str, str.len);
-            Fish fish = create_Fish(fish_txt, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20}, s);
+            Fish fish = create_Fish(fish_da.fish_arr[fish_da.len - 1].id + 1, s,fish_txt, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
             char * cstring = cstr_from_sb(&str);
             sb_println(s);
             test(cstring);
@@ -246,10 +241,15 @@ int read_db(void) {
     while (sqlite3_step(stmt) == SQLITE_ROW) {
 
         char * sql_str = (char *)sqlite3_column_text(stmt, 1);
-        u32 id = (u32)sqlite3_column_int(stmt, 0);
+        u64 id = (u64)sqlite3_column_int64(stmt, 0);
         sb temp = sb_from_cstr(sql_str);
-        printf("id = %u\n", id);
-        sbs_append(&sbs, temp);
+        Fish fish = create_Fish(id, temp,fish_txt,
+            fish_src[(size_t)u32_random_range(0, (sizeof(fish_src) / sizeof(fish_src[0])) - 1)],
+            (Rectangle){160 , f32_random_range(10, SCREEN_HEIGHT - 100), 96 - 20, 64 - 10},
+            (Vector2){f32_random_range(20.0, 36.0), 20});
+        fish_append(&fish_da, fish);
+        printf("id = %zu\n", id);
+        // sbs_append(&sbs, temp);
     }
 
     sqlite3_finalize(stmt);
@@ -273,40 +273,40 @@ int main(){
     return 0;
 }
 
-Fish create_Fish(Texture2D texture, Rectangle source, Rectangle dest, Vector2 velocity, string_buffer sb){
-    return (Fish){.texture = texture, .source = source, .dest = dest, .velocity = velocity, .sb = sb};
+Fish create_Fish(u64 id, string_buffer sb, Texture2D texture, Rectangle source, Rectangle dest, Vector2 velocity){
+    return (Fish){.id = id, .sb = sb, .texture = texture, .source = source, .dest = dest, .velocity = velocity};
 }
 
-i32 sbs_append(dynamic_sb *sbs, string_buffer sb){
-    if(sbs->sbs == NULL){
-        size_t size = 100;
-        sbs->sbs = malloc(size * sizeof(sb));
-        if(sbs->sbs == NULL){
-            printf("Failed to allocate\n");
-            exit(1);
-        }
-        sbs->len = 0;
-        sbs->cap = 100;
-    }
+// i32 sbs_append(dynamic_sb *sbs, string_buffer sb){
+//     if(sbs->sbs == NULL){
+//         size_t size = 100;
+//         sbs->sbs = malloc(size * sizeof(sb));
+//         if(sbs->sbs == NULL){
+//             printf("Failed to allocate\n");
+//             exit(1);
+//         }
+//         sbs->len = 0;
+//         sbs->cap = 100;
+//     }
 
-    if(sbs->len + 1 < sbs->cap){
+//     if(sbs->len + 1 < sbs->cap){
 
-        sbs->sbs[sbs->len] = sb;
-        sbs->len ++;
-        return str_succ;
-    }
-    size_t size = sbs->cap * 2 * sizeof(sb);
-    string_buffer *temp = realloc(sbs->sbs, size);
-    if(temp == NULL){
-        printf("Failed to Reallocate\n");
-        exit(1);
-    }
-    sbs->sbs = temp;
-    sbs->cap = size;
-    sbs->sbs[sbs->len] = sb;
-    sbs->len ++;
-    return str_succ;
-}
+//         sbs->sbs[sbs->len] = sb;
+//         sbs->len ++;
+//         return str_succ;
+//     }
+//     size_t size = sbs->cap * 2 * sizeof(sb);
+//     string_buffer *temp = realloc(sbs->sbs, size);
+//     if(temp == NULL){
+//         printf("Failed to Reallocate\n");
+//         exit(1);
+//     }
+//     sbs->sbs = temp;
+//     sbs->cap = size;
+//     sbs->sbs[sbs->len] = sb;
+//     sbs->len ++;
+//     return str_succ;
+// }
 
 
 i32 fish_append(DA_Fish *da_fish, Fish fish){
