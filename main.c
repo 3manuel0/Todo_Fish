@@ -5,7 +5,7 @@
 #include <math.h>
 
 Rectangle textBox = {(SCREEN_WIDTH / 2.0) - (255  * 2/ 2.0), SCREEN_HEIGHT / 2.0, 255 * 2, 25};
-string_buffer str = {0};
+string_buffer global_sb = {0};
 // dynamic_sb sbs = {0};
 i32 latancy = 3;
 i32 frames = 0; 
@@ -16,42 +16,26 @@ const f32 BACKSPACE_REPEAT = 0.05f;
 f32 backspaceTimer = 0.0f;
 i32 box = false;
 DA_Fish fish_da = {0};
-Rectangle dest = {80 , 10 , 80, 80};
+// Rectangle dest = {80 , 10 , 80, 80};
 Font text_font = {0};
 // Vector2 velocity = {2, 2};
-Texture fish_txt = {0};
+Texture fish_texture = {0};
 void GameInit(){
+    SetConfigFlags(FLAG_WINDOW_MINIMIZED | FLAG_WINDOW_UNFOCUSED);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "sql_app");
     SetTargetFPS(60);
     text_font = LoadFont("assets/Roboto-Black.ttf");
-    str = create_sb_empty(255);
-    fish_txt = LoadTexture("assets/fish.png");
+    global_sb = create_sb_empty(255);
+    fish_texture = LoadTexture("assets/fish.png");
     // f32 s = 10;
     read_db();
-    // for( size_t i = 0; i < sbs.len; i++){
-    //     sb_println(sbs.sbs[i]);  
 
-    //     s += 20;
-    // }
-
-    // fish[0] = create_Fish(fish_txt, (Rectangle){960 - 96, 0, -96, 64}, (Rectangle){80 , 10 , 96, 64}, (Vector2){30, 20});
-    // fish[1] = create_Fish(fish_txt, (Rectangle){960 - (96 * 2), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[2] = create_Fish(fish_txt, (Rectangle){960 - (96 * 3), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[3] = create_Fish(fish_txt, (Rectangle){960 - (96 * 4), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[4] = create_Fish(fish_txt, (Rectangle){960 - (96 * 5), 0, -96, 64}, (Rectangle){160 , random_range(70, 500), 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[5] = create_Fish(fish_txt, (Rectangle){960 - (96 * 6), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[6] = create_Fish(fish_txt, (Rectangle){960 - (96 * 7), 0, -96, 64}, (Rectangle){160 , random_range(70, 500), 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    // fish[7] = create_Fish(fish_txt, (Rectangle){960 - (96 * 8), 0, -96, 64}, (Rectangle){160 , random_range(70, 500) , 96, 64}, (Vector2){random_range(20.0, 32), 20});
-    
-
-        // fish_append(&fish_da, fish[i]);
-    // fish_append(&fish_da, fish[1]);
-    // fish_append(&fish_da, fish[2]);
-    // fish_append(&fish_da, fish[3]);
     SetTargetFPS(60);
-    printf("%zu %zu %p\n", str.len, str.cap, str.str);
+    printf("%zu %zu %p\n", global_sb.len, global_sb.cap, global_sb.str);
 }
-int hover_id = -1;
+
+i64 hover_id = -1;
+i64 selected_id = -1;
 void GameFrame(){
     i32 key = GetCharPressed();
     f32 dt = GetFrameTime();
@@ -65,8 +49,8 @@ void GameFrame(){
     }
     BeginDrawing();
     ClearBackground((Color){0x29, 0x80, 0xB9, 0xff});
-    char * cstring = cstr_from_sb(&str);
-    size_t len = str.len;
+    char * cstring = cstr_from_sb(&global_sb);
+    size_t len = global_sb.len;
     Vector2 text_mesures = MeasureTextEx(text_font, cstring, 20, 1);
     while(text_mesures.x >= textBox.width -20){
         u8 skip = (u8)((textBox.width -20 - 1)/(text_mesures.x/len) + 1) - 1;
@@ -106,6 +90,7 @@ void GameFrame(){
         printf("%zu %s\n", fish_da.fish_arr[hover_id].sb.len, fish_da.fish_arr[hover_id].sb.str);
         if(IsMouseButtonPressed(MOUSE_LEFT_BUTTON)){
             DrawText("clicked", 20, 400, 16, BLACK);
+            selected_id = fish_da.fish_arr[hover_id].id;
         }
         hover_id = -1;
     }
@@ -113,7 +98,7 @@ void GameFrame(){
         DrawRectangleRec(textBox, GRAY);
         // DrawText(cstring, textBox.x + 10, textBox.y + (textBox.height / 4), 16, BLACK);
         Vector2 text_mesures = MeasureTextEx(text_font, cstring, 20, 1);
-        if(str.len ==0){
+        if(global_sb.len ==0){
             text_mesures = MeasureTextEx(text_font, "|", 20, 1);
             text_mesures.x = 0;
         }
@@ -127,9 +112,17 @@ void GameFrame(){
     // DrawTexturePro(t[1], (Rectangle){0, 0, 80, 80}, (Rectangle){80, 10, 80, 80}, (Vector2){0, 0}, 0, WHITE);
     DrawFPS(0, 0);
     EndDrawing();
+    // printf("%ld\n", selected_id);
 }
 
-int test(char* str) {
+void GameDeInit(){
+    sb_free(&global_sb);
+    UnloadTexture(fish_texture);
+    UnloadFont(text_font); //unload font
+    CloseWindow();        // Close window and OpenGL context
+}
+
+int test(char* cstring) {
     sqlite3 *db;
 
     if (sqlite3_open("test.db", &db) != SQLITE_OK) {
@@ -151,7 +144,7 @@ int test(char* str) {
         "INSERT INTO users (text) VALUES (?);",
         -1, &insert_stmt, 0);
 
-    sqlite3_bind_text(insert_stmt, 1, str, -1, SQLITE_STATIC);
+    sqlite3_bind_text(insert_stmt, 1, cstring, -1, SQLITE_STATIC);
     sqlite3_step(insert_stmt);
 
     /* cleanup */
@@ -173,7 +166,7 @@ int test(char* str) {
 
 void char_handeling(i32 key, f32 dt){
     if ((key >= 32) && (key <= 125)) {
-            sb_push_char(&str, (char)key);
+            sb_push_char(&global_sb, (char)key);
             key = GetCharPressed();
     }
 
@@ -183,31 +176,30 @@ void char_handeling(i32 key, f32 dt){
     cursor += dt;
 
     if(IsKeyDown(KEY_BACKSPACE) ){
-        if(str.len > 0 && frames >= latancy ){
-            str.len--;
-            str.str[str.len] = '\0';
+        if(global_sb.len > 0 && frames >= latancy ){
+            global_sb.len--;
+            global_sb.str[global_sb.len] = '\0';
         }
     }
 
     if(IsKeyPressed(KEY_ENTER) ){
-        if(str.len > 0){
-            string_buffer s = {.str = malloc(str.cap), .len = str.len, .cap = str.cap};
-            memcpy(s.str, str.str, str.len);
-            Fish fish = create_Fish(fish_da.fish_arr[fish_da.len - 1].id + 1, s,fish_txt, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
-            char * cstring = cstr_from_sb(&str);
-            sb_println(s);
+        if(global_sb.len > 0){
+            string_buffer s = {.str = malloc(global_sb.cap), .len = global_sb.len, .cap = global_sb.cap};
+            memcpy(s.str, global_sb.str, global_sb.len);
+            Fish fish = create_Fish(fish_da.fish_arr[fish_da.len - 1].id + 1, s, fish_texture, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
+            char * cstring = cstr_from_sb(&global_sb);
             test(cstring);
             fish_append(&fish_da, fish);
         }
-        str.len = 0;
-        str.str[str.len] = '\0';
+        global_sb.len = 0;
+        global_sb.str[global_sb.len] = '\0';
         box = false;
     }
 
     if (IsKeyPressed(KEY_BACKSPACE)) {
-        if (str.len > 0) {
-            str.len--;
-            str.str[str.len] = '\0';
+        if (global_sb.len > 0) {
+            global_sb.len--;
+            global_sb.str[global_sb.len] = '\0';
         }
         backspaceTimer = 0.0f;
     }
@@ -217,9 +209,9 @@ void char_handeling(i32 key, f32 dt){
         if (backspaceTimer > BACKSPACE_DELAY) {
 
             if (fmod(backspaceTimer, BACKSPACE_REPEAT) < dt) {
-                if (str.len > 0) {
-                    str.len--;
-                    str.str[str.len] = '\0';
+                if (global_sb.len > 0) {
+                    global_sb.len--;
+                    global_sb.str[global_sb.len] = '\0';
                 }
             }
         }
@@ -243,13 +235,12 @@ int read_db(void) {
         char * sql_str = (char *)sqlite3_column_text(stmt, 1);
         u64 id = (u64)sqlite3_column_int64(stmt, 0);
         sb temp = sb_from_cstr(sql_str);
-        Fish fish = create_Fish(id, temp,fish_txt,
+        Fish fish = create_Fish(id, temp,fish_texture,
             fish_src[(size_t)u32_random_range(0, (sizeof(fish_src) / sizeof(fish_src[0])) - 1)],
             (Rectangle){160 , f32_random_range(10, SCREEN_HEIGHT - 100), 96 - 20, 64 - 10},
             (Vector2){f32_random_range(20.0, 36.0), 20});
         fish_append(&fish_da, fish);
         printf("id = %zu\n", id);
-        // sbs_append(&sbs, temp);
     }
 
     sqlite3_finalize(stmt);
@@ -259,7 +250,7 @@ int read_db(void) {
 
 int main(){
     GameInit();
-    // Main game loop
+    // game loop
     while (!WindowShouldClose())
     {   
 
@@ -268,7 +259,7 @@ int main(){
 
     // De-Initialization
     //--------------------------------------------------------------------------------------
-    CloseWindow();        // Close window and OpenGL context
+    GameDeInit();
     //--------------------------------------------------------------------------------------
     return 0;
 }
