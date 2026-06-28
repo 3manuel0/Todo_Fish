@@ -58,7 +58,6 @@ i32 sbs_append(dynamic_sb *sbs, string_buffer sb);
 Fish create_Fish(u64 id, string_buffer sb, Texture2D texture, Rectangle source, Rectangle dest, Vector2 velocity);
 void DrawFish(Fish fish);
 i32 fish_append(DA_Fish *sbs, Fish fish);
-
-
+void DrawButton(const char *text, f32 x, f32 y);
 
 #endif

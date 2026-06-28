@@ -1,6 +1,6 @@
 #include"includes/raylib.h"
 #include"includes/lib3man.h"
-#include"includes/game.h"
+#include"includes/todo.h"
 #include "sqlite3/sqlite3.h"
 #include <math.h>
 
@@ -20,6 +20,7 @@ DA_Fish fish_da = {0};
 Font text_font = {0};
 // Vector2 velocity = {2, 2};
 Texture fish_texture = {0};
+
 void GameInit(){
     SetConfigFlags(FLAG_WINDOW_MINIMIZED | FLAG_WINDOW_UNFOCUSED);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "sql_app");
@@ -111,6 +112,7 @@ void GameFrame(){
     }
     // DrawTexturePro(t[1], (Rectangle){0, 0, 80, 80}, (Rectangle){80, 10, 80, 80}, (Vector2){0, 0}, 0, WHITE);
     DrawFPS(0, 0);
+    DrawButton("test", SCREEN_WIDTH/2, SCREEN_HEIGHT/2);
     EndDrawing();
     // printf("%ld\n", selected_id);
 }
@@ -335,3 +337,8 @@ void DrawFish(Fish fish){
     DrawTexturePro(fish.texture, fish.source, fish.dest , (Vector2){0, 0}, 0, WHITE);
 }
 
+void DrawButton(const char *text, f32 x, f32 y){
+    Vector2 text_size = MeasureTextEx(text_font, text, 20, 1);
+    DrawRectangleRec((Rectangle) {x, y, text_size.x + 10, text_size.y + 5}, WHITE);
+    DrawTextEx(text_font, text, (Vector2){x + 5, y}, 20, 1, BLACK);
+}
