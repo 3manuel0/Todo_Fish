@@ -188,7 +188,12 @@ void char_handeling(i32 key, f32 dt){
         if(global_sb.len > 0){
             string_buffer s = {.str = malloc(global_sb.cap), .len = global_sb.len, .cap = global_sb.cap};
             memcpy(s.str, global_sb.str, global_sb.len);
-            Fish fish = create_Fish(fish_da.fish_arr[fish_da.len - 1].id + 1, s, fish_texture, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
+            Fish fish = {0};
+            if(fish_da.len > 1){
+                fish = create_Fish(fish_da.fish_arr[fish_da.len - 1].id + 1, s, fish_texture, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
+            }else{
+                fish = create_Fish(1, s, fish_texture, fish_src[(size_t)f32_random_range(0, 12)], (Rectangle){160 , u32_random_range(50, 600) , 96, 64}, (Vector2){f32_random_range(20.0, 36.0), 20});
+            }
             char * cstring = cstr_from_sb(&global_sb);
             test(cstring);
             fish_append(&fish_da, fish);
